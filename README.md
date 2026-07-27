@@ -1,17 +1,21 @@
-# LevelUp! Lab for Serverless
+# CRUD Serverless Microservice + Power Tuning + Load Testing API
 
-## Lab Overview And High Level Design
+## Overview And High Level Design
 
-Let's start with the High Level Design.
+High Level Design.
 ![High Level Design](./images/high-level-design.jpg)
-An Amazon API Gateway is a collection of resources and methods. For this tutorial, you create one resource (DynamoDBManager) and define one method (POST) on it. The method is backed by a Lambda function (LambdaFunctionOverHttps). That is, when you call the API through an HTTPS endpoint, Amazon API Gateway invokes the Lambda function.
+
+This repository demonstrates a serverless microservice built using Amazon API Gateway, AWS Lambda, and Amazon DynamoDB. The API exposes a POST endpoint that invokes a Lambda function, and the Lambda function performs DynamoDB operations based on the request payload.
+
+The project extends the basic serverless architecture by adding AWS Lambda Power Tuning and Postman load testing to analyze how Lambda memory configuration impacts compute power, latency, throughput, and cost.
+
+The goal is not only to build a working serverless API, but also to measure and optimize its performance using real test results.
 
 The POST method on the DynamoDBManager resource supports the following DynamoDB operations:
 
 * Create, update, and delete an item.
 * Read an item.
 * Scan an item.
-* Other operations (echo, ping), not related to DynamoDB, that you can use for testing.
 
 The request payload you send in the POST request identifies the DynamoDB operation and provides necessary data. For example:
 
@@ -46,7 +50,7 @@ The following is a sample request payload for a DynamoDB read item operation:
 
 ### Create Custom Policy 
 
-We need to create a custom policy for least privilege
+Create a custom policy for least privilege
 
 1. Open policies page in the IAM console
 2. Click "Create policy" on top right corner
@@ -84,7 +88,7 @@ We need to create a custom policy for least privilege
     ]
     }
 ```
-4. Give name "lambda-custom-policy", and click "Create policy" on botom right
+4. Give name "lambda-custom-policy", and click "Create policy" on bottom right
 
 ### Create Lambda IAM Role 
 
@@ -162,7 +166,7 @@ def lambda_handler(event, context):
 
 ### Test Lambda Function
 
-Let's test our newly created function. We haven't created DynamoDB and the API yet, so we'll do a sample echo operation. The function should output whatever input we pass.
+Let's test the newly created function. We haven't created DynamoDB and the API yet, so we'll do a sample echo operation. The function should output whatever input is passed.
 1. Click the "Test" tab right beside "Code" tab
 
 2. Give "Event name" as echotest
@@ -181,7 +185,7 @@ Let's test our newly created function. We haven't created DynamoDB and the API y
 
 ![Execute test event](./images/execute-test.jpg)
 
-We're all set to create DynamoDB table and an API using our lambda as backend!
+All set to create DynamoDB table and an API using lambda as backend!
 
 ### Create DynamoDB Table
 
@@ -221,11 +225,11 @@ Create the DynamoDB table that the Lambda function uses.
 
 8. Select "POST" from drop down.
 
-9. Integration type should be pre-selected as "Lambda function". Select "LambdaFunctionOverHttps" function that we created earlier. As you start typing the name, your function name will show up.Select the function, scroll down and click "Create method". 
+9. Integration type should be pre-selected as "Lambda function". Select "LambdaFunctionOverHttps" function that was created earlier. As we start typing the name, the function name will show up. Select the function, scroll down and click "Create method". 
 
 ![Create lambda integration](./images/create-lambda-integration.jpg)
 
-Our API-Lambda integration is done!
+API-Lambda integration is done!
 
 ### Deploy the API
 
@@ -233,16 +237,16 @@ In this step, you deploy the API that you created to a stage called prod.
 
 1. Click "Deploy API" on top right
 
-2. Now it is going to ask you about a stage. Select "[New Stage]" for "Stage". Give "Prod" as "Stage name". Click "Deploy"
+2. Now it is going to ask about a stage. Select "[New Stage]" for "Stage". Give "Prod" as "Stage name". Click "Deploy"
 
 ![Deploy API to Prod Stage](./images/deploy-api-2.jpg)
 
-3. We're all set to run our solution! To invoke our API endpoint, we need the endpoint url. In the "Stages" screen, expand the stage "Prod", keep expanding till you see "POST", select "POST" method, and copy the "Invoke URL" from screen
+3. We're all set to run our solution! To invoke our API endpoint, we need the endpoint url. In the "Stages" screen, expand the stage "Prod", keep expanding till we see "POST", select "POST" method, and copy the "Invoke URL" from screen
 
 ![Copy Invoke Url](./images/copy-invoke-url.jpg)
 
 
-### Running our solution
+### Running solution
 
 1. The Lambda function supports using the create operation to create an item in your DynamoDB table. To request this operation, use the following JSON:
 
@@ -258,7 +262,7 @@ In this step, you deploy the API that you created to a stage called prod.
     }
 }
 ```
-2. To execute our API from local machine, we are going to use Postman and Curl command. You can choose either method based on your convenience and familiarity. 
+2. To execute API from local machine, we are going to use Postman and Curl command. You can choose either method based on your convenience and familiarity. 
     * To run this from Postman, select "POST" , paste the API invoke url. Then under "Body" select "raw" and paste the above JSON. Click "Send". API should execute and return "HTTPStatusCode" 200.
 
     ![Execute from Postman](./images/create-from-postman.jpg)
@@ -287,6 +291,119 @@ In this step, you deploy the API that you created to a stage called prod.
 
 We have successfully created a serverless API using API Gateway, Lambda, and DynamoDB!
 
+## Lambda Power Tuning
+
+AWS Lambda Power Tuning was used to evaluate different Lambda memory configurations and understand the trade-off between cost, speed, and balanced performance.
+
+The tuning workflow was deployed from the AWS Serverless Application Repository and executed through AWS Step Functions. The function was tested with multiple memory values:
+
+- 128 MB
+- 256 MB
+- 512 MB
+- 1024 MB
+
+The goal was to avoid guessing the best memory configuration and instead use execution data to make an evidence-based decision.
+
+## Creating Lambda Power Tuning
+
+To run memory benchmarks, I deployed **AWS Lambda Power Tuning** from the AWS Serverless Application Repository. After selecting `aws-lambda-power-tuning`, I acknowledged the required IAM role creation and deployed the application.
+
+This created a Step Functions state machine that executed the Lambda function across multiple memory configurations such as 128 MB, 256 MB, 512 MB, and 1024 MB. The output helped compare execution time, cost, and performance trade-offs.
+
+The workflow was executed using AWS Step Functions.
+
+![Step Functions Execution Graph](./images/stepfunctions-execution-graph.png)
+
+The tuning result showed that **512 MB** was the best configuration for both cost and execution time in this run.
+
+![AWS Lambda Power Tuning Results](./images/lambda-power-tuning-results.png)
+
+The execution output included the recommended memory value, estimated cost, execution duration, and visualization link.
+
+![Power Tuning Input and Output](./images/power-tuning-input-output.png)
+
+### Power Tuning Summary
+
+| Metric | Result |
+|---|---:|
+| Best cost | 512 MB |
+| Best time | 512 MB |
+| Worst cost | 128 MB |
+| Worst time | 128 MB |
+| Strategy used | Cost |
+| Memory values tested | 128, 256, 512, 1024 |
+
+### Key Observation
+
+The result shows that the lowest memory setting is not always the best option. In this test, 128 MB had the worst cost and worst time, while 512 MB provided the best balance for this workload.
+
+This supports the main idea of the project: Lambda performance tuning should be based on real execution data, not guesswork.
+
+## Postman Load Testing
+
+Postman was used to load test the API Gateway endpoint before and after increasing the Lambda memory. The goal was to measure how memory allocation impacts API latency, throughput, and reliability.
+
+### Test Setup
+
+1. Open Postman and create a new collection.
+2. Add a new request inside the collection.
+3. Change the request method from `GET` to `POST`.
+4. Paste the API Gateway Invoke URL.
+5. Go to **Body → raw → JSON** and add the request payload.
+6. Save the request.
+7. Run the collection using **Performance** mode.
+8. Select:
+   - Load profile: `Ramp up`
+   - Virtual users: `10`
+   - Test duration: `2 minutes`
+9. Run the same test before and after changing Lambda memory.
+
+> **Note:** I used **10 virtual users** as a controlled starting point because it creates enough concurrent traffic to observe latency, throughput, and error behavior without overwhelming the test environment. This makes it easier to compare the 128 MB and 1024 MB Lambda configurations under the same repeatable load.
+
+### Postman Request Payload
+
+```json
+{
+  "operation": "list",
+  "tableName": "lambda-apigateway",
+  "payload": {}
+}
+
+### Baseline Test: Lambda at 128 MB
+
+The first Postman load test was executed with the Lambda function configured at **128 MB** memory. This served as the baseline test to measure the initial performance of the API Gateway → Lambda → DynamoDB microservice before any memory optimization.
+
+At this configuration, the API handled the requests successfully with **0% errors**, but the average response time was higher and the throughput was lower compared to the optimized run.
+
+![Postman Load Test - 128 MB Lambda](./images/postman-before-128mb.png)
+
+### Optimized Test: Lambda at 1024 MB
+
+The second Postman load test was executed after increasing the Lambda function memory to **1024 MB**. This test used the same API endpoint, request payload, virtual users, and test duration as the baseline test.
+
+After increasing the memory, the Lambda function had more compute power available, which helped the API process requests faster. The results showed lower response time.
+
+![Postman Load Test - 1024 MB Lambda](./images/postman-after-1024mb.png)
+
+### Postman Load Test Observation
+
+| Metric | Baseline Test: 128 MB | Optimized Test: 1024 MB | Observation |
+|---|---:|---:|---|
+| Total requests | 2,671 | 9,403 | The API handled more than 3x requests after increasing memory. |
+| Requests/second | 22.21 req/s | 78.14 req/s | Throughput improved significantly with higher Lambda memory. |
+| Average response time | 322 ms | 86 ms | Average latency reduced by around 73%. |
+| P90 response time | 372 ms | 99 ms | 90% of requests completed much faster after tuning. |
+| P95 response time | 413 ms | 109 ms | High-percentile latency improved noticeably. |
+| P99 response time | 582 ms | 162 ms | Worst-case response times were much lower at 1024 MB. |
+| Error rate | 0.00% | 0.00% | Both tests completed successfully without errors. |
+| Failure rate | 0.00% | 0.00% | No failed requests were observed in either test. |
+| Peak CPU usage | 46.0% | 26.8% | CPU usage was lower during the optimized run. |
+| Peak memory usage | 17.7% | 15.9% | Memory usage remained stable in both tests. |
+
+### Summary
+
+Increasing Lambda memory from **128 MB to 1024 MB** improved the average response time from **322 ms to 86 ms** and increased throughput from **22.21 req/s to 78.14 req/s**. The API handled more traffic while maintaining a **0% error rate**, showing that the higher memory configuration provided better performance and reliability for this workload.
+
 ## Cleanup
 
 Let's clean up the resources we have created for this lab.
@@ -299,5 +416,3 @@ To delete the table, from DynamoDB console, select the table "lambda-apigateway"
 To delete the Lambda, from the Lambda console, select lambda "LambdaFunctionOverHttps", click "Actions", then click Delete 
 
 To delete the API we created, in API gateway console, under APIs, select "DynamoDBOperations" API, click "Delete"
-
-
