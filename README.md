@@ -369,6 +369,7 @@ Postman was used to load test the API Gateway endpoint before and after increasi
   "payload": {}
 }
 
+```
 ### Baseline Test: Lambda at 128 MB
 
 The first Postman load test was executed with the Lambda function configured at **128 MB** memory. This served as the baseline test to measure the initial performance of the API Gateway → Lambda → DynamoDB microservice before any memory optimization.
